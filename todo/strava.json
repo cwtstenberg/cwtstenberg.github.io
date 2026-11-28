@@ -60,5 +60,13 @@
     "moving_time_s": 1804,
     "pace_s_per_km": 344.2,
     "url": "https://www.strava.com/activities/21136809229"
+  },
+  "2026-11-28": {
+    "avg_hr": 149.8,
+    "distance_km": 16.73,
+    "max_hr": 164,
+    "moving_time_s": 5837,
+    "pace_s_per_km": 348.8,
+    "url": "https://www.strava.com/activities/21156458609"
   }
 }
