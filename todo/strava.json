@@ -68,5 +68,11 @@
     "moving_time_s": 5837,
     "pace_s_per_km": 348.8,
     "url": "https://www.strava.com/activities/21156458609"
+  },
+  "2026-11-29": {
+    "distance_km": 10.02,
+    "moving_time_s": 3218,
+    "pace_s_per_km": 321.2,
+    "url": "https://www.strava.com/activities/21170389999"
   }
 }
