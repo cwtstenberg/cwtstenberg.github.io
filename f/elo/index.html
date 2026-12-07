@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Rolling Elo · International football</title>
+<style>
+:root {
+  --bg:#f6efe1; --panel:#fffaf0; --ink:#071b33; --muted:#6b7280; --gold:#b89143; --navy:#0b2344; --line:#d7c7a8; --good:#116149; --bad:#9f2d2d;
+  --shadow:0 24px 70px rgba(7,27,51,.14);
+}
+* { box-sizing:border-box; }
+body { margin:0; font-family:Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background:radial-gradient(circle at top left, #fff8e8, var(--bg) 42%, #efe1c6); color:var(--ink); }
+.hero { padding:32px 22px 18px; max-width:1240px; margin:0 auto; }
+.kicker { letter-spacing:.16em; font-size:12px; font-weight:800; color:var(--gold); text-transform:uppercase; }
+h1 { margin:8px 0 10px; font-size:clamp(34px,5vw,68px); line-height:.92; color:var(--navy); letter-spacing:-.055em; }
+.subtitle { max-width:850px; color:#3f4a59; font-size:16px; line-height:1.55; }
+.controls { display:grid; grid-template-columns: minmax(220px, 1fr) 160px 160px auto; gap:12px; margin-top:24px; align-items:end; }
+.control label { display:block; font-size:11px; font-weight:900; letter-spacing:.1em; text-transform:uppercase; color:#637083; margin-bottom:7px; }
+input, select, button { width:100%; border:1px solid var(--line); background:#fffdf8; color:var(--ink); border-radius:16px; padding:13px 14px; font-size:15px; outline:none; }
+button { background:var(--navy); color:white; border-color:var(--navy); font-weight:900; cursor:pointer; box-shadow:0 10px 24px rgba(11,35,68,.18); }
+button.secondary { background:#fffdf8; color:var(--navy); border-color:var(--line); box-shadow:none; }
+.dashboard { max-width:1240px; margin:0 auto; padding:10px 22px 40px; display:grid; grid-template-columns: 1.55fr .85fr; gap:18px; }
+.card { background:rgba(255,250,240,.86); border:1px solid rgba(184,145,67,.25); border-radius:28px; box-shadow:var(--shadow); overflow:hidden; backdrop-filter:blur(8px); }
+.cardHead { padding:18px 20px 0; display:flex; justify-content:space-between; gap:12px; align-items:flex-start; }
+.cardTitle { font-size:20px; font-weight:950; letter-spacing:-.03em; }
+.cardSub { color:var(--muted); font-size:13px; margin-top:3px; }
+.stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; padding:18px 20px; }
+.stat { background:#fffdf8; border:1px solid #eadfc8; border-radius:20px; padding:14px; }
+.stat .label { font-size:11px; color:#798293; font-weight:900; text-transform:uppercase; letter-spacing:.08em; }
+.stat .value { font-size:26px; font-weight:950; margin-top:5px; letter-spacing:-.04em; }
+.stat .delta.pos { color:var(--good); } .stat .delta.neg { color:var(--bad); }
+.chartWrap { padding:0 14px 18px; }
+svg { width:100%; height:410px; display:block; }
+.axis text { fill:#697386; font-size:12px; } .axis line, .axis path { stroke:#decfad; }
+.grid { stroke:#eadfc8; stroke-width:1; }
+.eloLine { fill:none; stroke:var(--navy); stroke-width:4; stroke-linecap:round; stroke-linejoin:round; }
+.area { fill:url(#areaGrad); opacity:.85; }
+.dot { fill:#fffdf8; stroke:var(--navy); stroke-width:3; cursor:pointer; }
+.dot.win { stroke:var(--good); } .dot.loss { stroke:var(--bad); } .dot.draw { stroke:var(--gold); }
+.tooltip { position:fixed; pointer-events:none; opacity:0; transition:opacity .12s ease; background:#071b33; color:#fff; padding:10px 12px; border-radius:14px; font-size:12px; max-width:260px; box-shadow:0 16px 36px rgba(0,0,0,.25); z-index:10; }
+.side { display:flex; flex-direction:column; gap:18px; }
+.rankList { padding:14px 16px 18px; max-height:505px; overflow:auto; }
+.rankRow { display:grid; grid-template-columns:42px 1fr auto; gap:10px; padding:10px 8px; border-bottom:1px solid #eee2c8; align-items:center; cursor:pointer; border-radius:12px; }
+.rankRow:hover { background:#fff6e0; } .rankNo { color:var(--gold); font-weight:950; } .rankTeam { font-weight:850; } .rankRating { font-variant-numeric:tabular-nums; }
+.tableCard { grid-column:1/-1; }
+.tableWrap { overflow:auto; padding:0 16px 18px; }
+table { width:100%; border-collapse:separate; border-spacing:0 8px; min-width:900px; }
+th { text-align:left; color:#758093; font-size:11px; text-transform:uppercase; letter-spacing:.08em; padding:0 10px; }
+td { background:#fffdf8; padding:12px 10px; border-top:1px solid #eadfc8; border-bottom:1px solid #eadfc8; }
+td:first-child { border-left:1px solid #eadfc8; border-radius:14px 0 0 14px; } td:last-child { border-right:1px solid #eadfc8; border-radius:0 14px 14px 0; }
+.badge { display:inline-flex; align-items:center; justify-content:center; min-width:30px; padding:4px 9px; border-radius:999px; font-weight:950; font-size:12px; }
+.W { background:#dff3ea; color:var(--good); } .D { background:#fbefce; color:#8b651d; } .L { background:#f7dddd; color:var(--bad); }
+.pos { color:var(--good); font-weight:900; } .neg { color:var(--bad); font-weight:900; }
+.small { color:var(--muted); font-size:12px; }
+.note { padding:0 20px 18px; color:#6d7788; font-size:12px; line-height:1.45; }
+@media (max-width:900px) { .controls { grid-template-columns:1fr 1fr; } .dashboard { grid-template-columns:1fr; } .stats { grid-template-columns:repeat(2,1fr); } svg { height:330px; } }
+@media (max-width:560px) { .controls { grid-template-columns:1fr; } .hero { padding-top:22px; } .stats { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="hero">
+  <div class="kicker">International football · custom rating model</div>
+  <h1 id="pageTitle">Rolling 20 Elo</h1>
+  <div class="subtitle">Choose a national team and the page recalculates your depth-limited Rolling Elo: match n uses the opponent's own rating based on only n−1 previous matches, starting every branch from 1600.</div>
+  <div class="small" id="dataStatus" style="margin-top:10px">Loading latest results…</div>
+  <div class="controls">
+    <div class="control"><label>Team</label><input id="teamInput" list="teamList" value="Sweden" /></div>
+    <div class="control"><label>Window</label><select id="windowSelect"><option value="10">Last 10</option><option value="20" selected>Last 20</option><option value="30">Last 30</option><option value="50">Last 50</option></select></div>
+    <div class="control"><label>As of</label><input id="asOf" type="date" /></div>
+    <div class="control"><label>&nbsp;</label><button id="calcBtn">Calculate</button></div>
+  </div>
+  <datalist id="teamList"></datalist>
+</div>
+
+<div class="dashboard">
+  <section class="card">
+    <div class="cardHead"><div><div class="cardTitle" id="chartTitle">Sweden Rolling 20 Elo</div><div class="cardSub" id="chartSub">Last 20 completed matches</div></div><button class="secondary" id="downloadBtn" style="width:auto">Download CSV</button></div>
+    <div class="stats">
+      <div class="stat"><div class="label">Current rating</div><div class="value" id="ratingVal">—</div></div>
+      <div class="stat"><div class="label">Net change</div><div class="value delta" id="changeVal">—</div></div>
+      <div class="stat"><div class="label">Record</div><div class="value" id="recordVal">—</div></div>
+      <div class="stat"><div class="label">Best result swing</div><div class="value delta" id="bestVal">—</div></div>
+    </div>
+    <div class="chartWrap"><svg id="chart"></svg></div>
+    <div class="note">Importance values are approximated from tournament names: friendlies 10, Nations League 15, qualifiers 25, continental tournaments 35/40, World Cup 50/60. Penalty shootout handling and knockout protection are not applied unless encoded in the source scores.</div>
+  </section>
+  <aside class="side">
+    <section class="card"><div class="cardHead"><div><div class="cardTitle">Top teams</div><div class="cardSub" id="rankSub">Calculated as of selected date</div></div></div><div class="rankList" id="rankList"></div></section>
+  </aside>
+  <section class="card tableCard"><div class="cardHead"><div><div class="cardTitle">Match trail</div><div class="cardSub">Oldest to newest within the selected window</div></div></div><div class="tableWrap"><table><thead><tr><th>n</th><th>Date</th><th>Opponent</th><th>Score</th><th>Result</th><th>Tournament</th><th>I</th><th>Before</th><th>Opponent rating</th><th>Expected</th><th>Δ</th><th>After</th></tr></thead><tbody id="trailBody"></tbody></table></div></section>
+</div>
+<div class="tooltip" id="tooltip"></div>
+<script>
+const BASE = 1600;
+const CSV_SOURCES = [
+  'https://raw.githubusercontent.com/martj42/international_results/HEAD/results.csv',
+  'results.csv' // bundled fallback copy
+];
+let matches = [], TEAMS = [];
+const teamMatches = new Map();
+const teamId = new Map();
+const teamList = document.getElementById('teamList');
+
+function parseCSV(text) {
+  const rows = []; let row = [], field = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i+1] === '"') { field += '"'; i++; } else q = false; }
+      else field += c;
+    } else if (c === '"') q = true;
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i+1] === '\n') i++;
+      row.push(field); rows.push(row); row = []; field = '';
+    } else field += c;
+  }
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+
+async function loadMatches() {
+  let lastErr;
+  for (const url of CSV_SOURCES) {
+    try {
+      const res = await fetch(url, {cache: 'no-cache'});
+      if (!res.ok) throw new Error(res.status + ' ' + res.statusText);
+      return {text: await res.text(), url};
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr;
+}
+
+function buildIndex(text) {
+  const rows = parseCSV(text);
+  const h = rows.shift().map(x => x.trim());
+  const col = name => h.indexOf(name);
+  const iD = col('date'), iH = col('home_team'), iA = col('away_team'), iHS = col('home_score'), iAS = col('away_score'), iT = col('tournament'), iN = col('neutral');
+  const parsed = [];
+  for (const r of rows) {
+    if (r.length < h.length) continue;
+    const hs = parseInt(r[iHS], 10), as = parseInt(r[iAS], 10);
+    if (!Number.isFinite(hs) || !Number.isFinite(as)) continue; // unplayed fixtures (NA scores)
+    parsed.push({date: r[iD], home: r[iH], away: r[iA], hs, as, tournament: r[iT], neutral: (r[iN]||'').toUpperCase() === 'TRUE'});
+  }
+  // stable chronological order (CSV is already sorted; this just guards against stragglers)
+  parsed.forEach((m, k) => m._k = k);
+  parsed.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a._k - b._k);
+  matches = parsed.map((m, idx) => ({idx, date: m.date, home: m.home, away: m.away, hs: m.hs, as: m.as, tournament: m.tournament, neutral: m.neutral}));
+  const set = new Set();
+  for (const m of matches) { set.add(m.home); set.add(m.away); }
+  TEAMS = [...set].sort((a, b) => a.localeCompare(b));
+  teamMatches.clear();
+  for (const t of TEAMS) teamMatches.set(t, []);
+  teamId.clear(); TEAMS.forEach((t, k) => teamId.set(t, k));
+  for (const m of matches) {
+    m.I = importance(m.tournament);
+    const h = teamMatches.get(m.home), a = teamMatches.get(m.away);
+    m.posH = h.length; m.posA = a.length; // matches each side had played before this one
+    h.push(m); a.push(m);
+  }
+  memo = new Map();
+  teamList.innerHTML = TEAMS.map(t=>`<option value="${escapeHtml(t)}"></option>`).join('');
+}
+let memo = new Map();
+let lastRows = [];
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function importance(t) {
+  const x = (t||'').toLowerCase();
+  if (x.includes('qualification') || x.includes('qualifier')) return 25;
+  if (x.includes('fifa world cup')) return 50;
+  if (x.includes('uefa euro') || x.includes('copa américa') || x.includes('african cup') || x.includes('asian cup') || x.includes('gold cup') || x.includes('nations cup')) return 35;
+  if (x.includes('nations league')) return 15;
+  return 10;
+}
+function expected(ra, rb) { return 1 / (Math.pow(10, (rb - ra) / 600) + 1); }
+// Number of the team's matches played on or before asOfDate (team arrays are chronological).
+function endPos(team, asOfDate) {
+  const arr = teamMatches.get(team) || [];
+  let lo = 0, hi = arr.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (!asOfDate || arr[mid].date <= asOfDate) lo = mid + 1; else hi = mid; }
+  return lo;
+}
+// Depth-limited Elo: a team's rating using only its `depth` matches before position `end`
+// in its own match list. Each opponent's rating at match n (1-based) is computed the same
+// way from only n−1 of the opponent's own previous matches, every branch starting at BASE.
+// The result depends only on (team, end, depth), so the cache survives between calculations.
+function rating(team, end, depth) {
+  if (!team || depth <= 0 || end <= 0) return BASE;
+  const tid = teamId.get(team);
+  const key = (tid * 4096 + end) * 256 + depth;
+  const hit = memo.get(key);
+  if (hit !== undefined) return hit;
+  const arr = teamMatches.get(team);
+  const start = Math.max(0, end - depth);
+  let r = BASE;
+  for (let j = start; j < end; j++) {
+    const m = arr[j], i = j - start;
+    const isHome = m.home === team;
+    const gf = isHome ? m.hs : m.as, ga = isHome ? m.as : m.hs;
+    const w = gf > ga ? 1 : gf === ga ? 0.5 : 0;
+    const oppR = isHome ? rating(m.away, m.posA, i) : rating(m.home, m.posH, i);
+    r += m.I * (w - expected(r, oppR));
+  }
+  memo.set(key, r); return r;
+}
+function trace(team, depth, asOfDate) {
+  const arr = teamMatches.get(team) || [];
+  const end = endPos(team, asOfDate), start = Math.max(0, end - depth);
+  let r = BASE;
+  return arr.slice(start, end).map((m, i) => {
+    const isHome = m.home === team;
+    const opp = isHome ? m.away : m.home;
+    const gf = isHome ? m.hs : m.as; const ga = isHome ? m.as : m.hs;
+    const w = gf > ga ? 1 : gf === ga ? 0.5 : 0;
+    const res = gf > ga ? 'W' : gf === ga ? 'D' : 'L';
+    const oppR = isHome ? rating(m.away, m.posA, i) : rating(m.home, m.posH, i);
+    const exp = expected(r, oppR);
+    const I = m.I;
+    const before = r; const delta = I * (w - exp); r += delta;
+    return {n:i+1,date:m.date,opponent:opp,score:`${gf}-${ga}`,result:res,tournament:m.tournament,I,before,oppR,expected:exp,delta,after:r,venue:m.neutral?'N':isHome?'H':'A'};
+  });
+}
+function fmt(x,d=1) { return Number.isFinite(x) ? x.toFixed(d) : '—'; }
+function compactDate(s) { const d = new Date(s+'T00:00:00'); return d.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'2-digit'}); }
+function calculate() {
+  const team = document.getElementById('teamInput').value.trim();
+  const depth = +document.getElementById('windowSelect').value;
+  const asOfDate = document.getElementById('asOf').value || '9999-12-31';
+  if (!teamMatches.has(team)) { document.getElementById('dataStatus').textContent = `“${team}” not found in the results file. Pick a team from the dropdown.`; return; }
+  const btn = document.getElementById('calcBtn');
+  btn.textContent = 'Calculating…'; btn.disabled = true;
+  // let the browser paint the busy state first; long windows (50) take a few seconds
+  setTimeout(() => {
+    try { lastRows = trace(team, depth, asOfDate); render(team, depth, asOfDate, lastRows); }
+    finally { btn.textContent = 'Calculate'; btn.disabled = false; }
+  }, 30);
+}
+function render(team, depth, asOfDate, rows) {
+  const final = rows.length ? rows[rows.length-1].after : BASE;
+  const net = final - BASE;
+  const wins = rows.filter(r=>r.result==='W').length, draws=rows.filter(r=>r.result==='D').length, losses=rows.filter(r=>r.result==='L').length;
+  const best = rows.reduce((a,r)=> Math.abs(r.delta)>Math.abs(a.delta||0)?r:a, {delta:0});
+  document.getElementById('chartTitle').textContent = `${team} Rolling ${depth} Elo`;
+  document.getElementById('pageTitle').textContent = `Rolling ${depth} Elo`;
+  document.getElementById('chartSub').textContent = `${rows.length} completed matches through ${asOfDate}`;
+  document.getElementById('ratingVal').textContent = fmt(final,2);
+  const ch = document.getElementById('changeVal'); ch.textContent = (net>=0?'+':'')+fmt(net,2); ch.className='value delta '+(net>=0?'pos':'neg');
+  document.getElementById('recordVal').textContent = `${wins}-${draws}-${losses}`;
+  const bv = document.getElementById('bestVal'); bv.textContent=(best.delta>=0?'+':'')+fmt(best.delta,1); bv.className='value delta '+(best.delta>=0?'pos':'neg');
+  drawChart(rows);
+  renderTable(rows);
+  renderRanking(depth, asOfDate, team);
+}
+function drawChart(rows) {
+  const svg = document.getElementById('chart'); svg.innerHTML='';
+  const W = svg.clientWidth || 800, H = svg.clientHeight || 410;
+  const m = {l:54,r:24,t:26,b:52}, iw=W-m.l-m.r, ih=H-m.t-m.b;
+  const vals = [BASE, ...rows.map(r=>r.after)];
+  let min = Math.floor((Math.min(...vals)-15)/10)*10, max = Math.ceil((Math.max(...vals)+15)/10)*10;
+  if (min===max) {min-=20; max+=20;}
+  const x = i => m.l + (rows.length<=1 ? iw/2 : i*iw/(rows.length-1));
+  const y = v => m.t + (max-v)*ih/(max-min);
+  const ns='http://www.w3.org/2000/svg';
+  const add=(name,attrs,parent=svg)=>{const e=document.createElementNS(ns,name); for(const [k,v] of Object.entries(attrs)) e.setAttribute(k,v); parent.appendChild(e); return e;};
+  const defs=add('defs',{}); const grad=add('linearGradient',{id:'areaGrad',x1:'0',x2:'0',y1:'0',y2:'1'},defs);
+  add('stop',{offset:'0%','stop-color':'#0b2344','stop-opacity':'.24'},grad); add('stop',{offset:'100%','stop-color':'#0b2344','stop-opacity':'0'},grad);
+  for(let k=0;k<=4;k++) { const v=min+(max-min)*k/4; const yy=y(v); add('line',{x1:m.l,y1:yy,x2:W-m.r,y2:yy,class:'grid'}); const tx=add('text',{x:m.l-10,y:yy+4,'text-anchor':'end',fill:'#697386','font-size':'12'}); tx.textContent=fmt(v,0); }
+  if (!rows.length) return;
+  const pts = rows.map((r,i)=>[x(i),y(r.after)]);
+  const lineD = pts.map((p,i)=>(i?'L':'M')+p[0]+','+p[1]).join(' ');
+  const areaD = lineD + ` L ${x(rows.length-1)},${y(min)} L ${x(0)},${y(min)} Z`;
+  add('path',{d:areaD,class:'area'}); add('path',{d:lineD,class:'eloLine'});
+  rows.forEach((r,i)=>{
+    const c=add('circle',{cx:x(i),cy:y(r.after),r:6,class:'dot '+(r.result==='W'?'win':r.result==='L'?'loss':'draw')});
+    c.addEventListener('mousemove',ev=>showTip(ev, `<b>${compactDate(r.date)} · ${escapeHtml(r.opponent)}</b><br>${r.score} (${r.result})<br>Rating: ${fmt(r.after,2)}<br>Δ ${r.delta>=0?'+':''}${fmt(r.delta,2)}`));
+    c.addEventListener('mouseleave',hideTip);
+  });
+  rows.forEach((r,i)=>{ if (i===0 || i===rows.length-1 || i%5===4) { const tx=add('text',{x:x(i),y:H-18,'text-anchor':'middle',fill:'#697386','font-size':'11'}); tx.textContent=compactDate(r.date).replace(' 20',' '); } });
+}
+function showTip(ev, html) { const t=document.getElementById('tooltip'); t.innerHTML=html; t.style.opacity=1; t.style.left=Math.min(window.innerWidth-280, ev.clientX+14)+'px'; t.style.top=(ev.clientY+14)+'px'; }
+function hideTip() { document.getElementById('tooltip').style.opacity=0; }
+function renderTable(rows) {
+ const body=document.getElementById('trailBody');
+ body.innerHTML = rows.map(r=>`<tr><td>${r.n}</td><td>${r.date}</td><td><b>${escapeHtml(r.opponent)}</b> <span class="small">(${r.venue})</span></td><td>${r.score}</td><td><span class="badge ${r.result}">${r.result}</span></td><td>${escapeHtml(r.tournament)}</td><td>${r.I}</td><td>${fmt(r.before,2)}</td><td>${fmt(r.oppR,2)}</td><td>${fmt(r.expected,3)}</td><td class="${r.delta>=0?'pos':'neg'}">${r.delta>=0?'+':''}${fmt(r.delta,2)}</td><td><b>${fmt(r.after,2)}</b></td></tr>`).join('');
+}
+function renderRanking(depth, asOfDate, selected) {
+  // only teams that have played within the 4 years before the as-of date (drops Yugoslavia etc.)
+  const from = (parseInt(asOfDate.slice(0,4),10) - 4) + asOfDate.slice(4);
+  const activeTeams = TEAMS.filter(t => { const e = endPos(t, asOfDate); return e > 0 && teamMatches.get(t)[e-1].date >= from; });
+  const scored = activeTeams.map(t => [t, rating(t, endPos(t, asOfDate), depth)]).sort((a,b)=>b[1]-a[1]).slice(0,30);
+  document.getElementById('rankSub').textContent = `Rolling ${depth} as of ${asOfDate}`;
+  document.getElementById('rankList').innerHTML = scored.map(([t,r],i)=>`<div class="rankRow" data-team="${escapeHtml(t)}"><div class="rankNo">${i+1}</div><div class="rankTeam">${escapeHtml(t)}${t===selected?' ★':''}</div><div class="rankRating">${fmt(r,1)}</div></div>`).join('');
+  document.querySelectorAll('.rankRow').forEach(el=>el.addEventListener('click',()=>{document.getElementById('teamInput').value=el.dataset.team; calculate(); window.scrollTo({top:0,behavior:'smooth'});}));
+}
+document.getElementById('calcBtn').addEventListener('click', calculate);
+document.getElementById('teamInput').addEventListener('keydown', e=>{ if(e.key==='Enter') calculate(); });
+document.getElementById('windowSelect').addEventListener('change', calculate);
+document.getElementById('asOf').addEventListener('change', calculate);
+document.getElementById('downloadBtn').addEventListener('click',()=>{
+ if(!lastRows.length) return;
+ const header=['n','date','opponent','score','result','tournament','I','before','opponent_rating','expected','delta','after','venue'];
+ const csv=[header.join(',')].concat(lastRows.map(r=>[r.n,r.date,r.opponent,r.score,r.result,r.tournament,r.I,fmt(r.before,3),fmt(r.oppR,3),fmt(r.expected,4),fmt(r.delta,3),fmt(r.after,3),r.venue].map(v=>'"'+String(v).replaceAll('"','""')+'"').join(','))).join('\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='rolling_elo_export.csv'; a.click(); URL.revokeObjectURL(url);
+});
+(async function init() {
+  const status = document.getElementById('dataStatus');
+  const btn = document.getElementById('calcBtn');
+  btn.disabled = true;
+  try {
+    const {text, url} = await loadMatches();
+    buildIndex(text);
+    const latest = matches.length ? matches[matches.length-1].date : '—';
+    const asOf = document.getElementById('asOf');
+    if (!asOf.value) asOf.value = latest;
+    asOf.max = latest;
+    const fromGithub = url.startsWith('http');
+    status.innerHTML = `${matches.length.toLocaleString('en-GB')} matches loaded · latest result ${latest} · source: ${fromGithub ? '<a href="https://github.com/martj42/international_results">martj42/international_results</a> (live)' : 'bundled copy (GitHub unreachable)'}`;
+    btn.disabled = false;
+    calculate();
+  } catch (e) {
+    status.textContent = 'Could not load match data: ' + e.message;
+  }
+})();
+</script>
+</body>
+</html>
