@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Öppet Spår 2027 · Reptider & fart</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700;800&display=swap">
+<style>
+:root{
+  --bg:#EAF0F5;--surf:#fff;--ink:#0F2338;--mut:#586C80;--line:#D5DFE8;--focus:#2A6BC4;
+  --yel:#F5B800;--onyel:#0F2338;--blue:#2A6BC4;--red:#D64545;--ok:#2E8B3E;--warn:#B45309;--grey:#8A9AAA;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0A1624;--surf:#12233A;--ink:#E8EFF6;--mut:#93A7BA;--line:#233A55;--focus:#8DBBF5;
+    --blue:#6AA3F0;--red:#F07272;--ok:#6CC77A;--warn:#F2A65A;--grey:#6F8499;
+    color-scheme:dark;
+  }
+}
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Barlow,system-ui,-apple-system,'Segoe UI',sans-serif;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:20px 16px 64px}
+.back{color:var(--mut);text-decoration:none;font-size:14px}
+.back:hover{color:var(--ink)}
+.hero{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:14px 0 22px}
+h1{font:800 clamp(46px,12vw,92px)/.9 'Barlow Condensed',Barlow,sans-serif;letter-spacing:-.01em;margin:0}
+.lede{color:var(--mut);max-width:38ch;margin:14px 0 0}
+.bib{position:relative;flex:none;background:var(--yel);color:var(--onyel);border-radius:6px;padding:20px 16px 12px;min-width:96px;text-align:center;transform:rotate(2.5deg);box-shadow:0 6px 18px rgba(15,35,56,.18)}
+.bib::before,.bib::after{content:"";position:absolute;top:7px;width:7px;height:7px;border-radius:50%;background:var(--bg)}
+.bib::before{left:8px}.bib::after{right:8px}
+.bib b{display:block;font:800 clamp(44px,11vw,64px)/.85 'Barlow Condensed',sans-serif}
+.bib span{display:block;font-weight:600;font-size:14px;margin-top:6px}
+.panel{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.panel h2{font:700 26px/1 'Barlow Condensed',sans-serif;margin:0 0 12px}
+.ctrl{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.ctrl label{min-width:72px;color:var(--mut);font-size:15px}
+.ctrl select,.ctrl input{flex:1}
+select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+input[type=range]{accent-color:var(--blue)}
+.val{min-width:76px;text-align:right;font:700 22px/1 'Barlow Condensed',sans-serif}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+@media (max-width:520px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis .k:last-child{grid-column:span 2}}
+.k{background:var(--bg);border-radius:10px;padding:10px 12px}
+.k small{display:block;color:var(--mut);font-size:13px}
+.k b{font:700 28px/1.1 'Barlow Condensed',sans-serif}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin-bottom:6px}
+.legend span{display:flex;align-items:center;gap:6px}
+.sw{width:11px;height:11px;border-radius:2px;display:inline-block}
+.chart{position:relative;height:320px}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--mut);text-align:right;padding:6px 0;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+td{text-align:right;padding:7px 0;border-bottom:1px solid var(--line)}
+td .km{color:var(--mut);font-size:13px;margin-left:4px}
+tr.mora td{font-weight:600;border-bottom:none}
+.note{color:var(--mut);font-size:13px;margin:10px 0 0}
+.note a{color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<a class="back" href="vasa">← Träningsplanen</a>
+<header class="hero">
+  <div>
+    <h1>Reptider</h1>
+    <p class="lede">Öppet Spår söndag 28 februari 2027. Välj startled och snittfart och se marginalen till varje rep.</p>
+  </div>
+  <div class="bib"><b>90</b><span>km</span></div>
+</header>
+
+<section class="panel">
+  <div class="ctrl"><label for="st">Start</label>
+    <select id="st">
+      <option value="7">07.00 · led 1</option><option value="7.1667">07.10 · led 2</option><option value="7.3333">07.20 · led 3</option><option value="7.5">07.30 · led 4</option><option value="7.6667">07.40 · led 5</option><option value="7.8333">07.50 · led 6</option><option value="8" selected>08.00 · led 7</option>
+    </select></div>
+  <div class="ctrl"><label for="sp">Snittfart</label>
+    <input type="range" id="sp" min="5" max="12" step="0.1" value="8">
+    <span class="val" id="spo">8.0 km/h</span></div>
+</section>
+
+<div class="kpis">
+  <div class="k"><small>Minsta snittfart</small><b id="mn">–</b></div>
+  <div class="k"><small>Minsta marginal</small><b id="mg">–</b></div>
+  <div class="k"><small>Mål i Mora</small><b id="mo">–</b></div>
+</div>
+
+<section class="panel">
+  <h2>Km mot klockan</h2>
+  <div class="legend">
+    <span><i class="sw" style="background:var(--red);transform:rotate(45deg)"></i>Reptid</span>
+    <span><i class="sw" style="background:var(--grey);border-radius:50%"></i>Mål Mora</span>
+    <span><i style="width:16px;border-top:2px solid var(--blue)"></i>Din fart</span>
+    <span><i style="width:16px;border-top:2px dashed var(--grey)"></i>Minsta fart</span>
+  </div>
+  <div class="chart"><canvas id="c" role="img" aria-label="Kilometer mot klockslag med reptider, mål i Mora och linje för vald snittfart"></canvas></div>
+</section>
+
+<section class="panel">
+  <h2>Kontroller</h2>
+  <table><thead><tr><th>Kontroll</th><th>Du</th><th>Rep</th><th>Marginal</th></tr></thead><tbody id="tb"></tbody></table>
+  <p class="note">Jämn fart från start, utan stopp. Kontrollen måste lämnas senast 10 min efter reptid. Mora har ingen officiell reptid (cirka 12 h totalt). Källa: <a href="https://vasaloppet.se/skidor/oppet-spar-sondag/">vasaloppet.se</a>.</p>
+</section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const K=[{n:'Smågan',k:11,t:10.5},{n:'Mångsbodarna',k:24,t:12.25},{n:'Risberg',k:35,t:13.75},{n:'Evertsberg',k:47,t:15},{n:'Oxberg',k:62,t:16.5},{n:'Hökberg',k:71,t:17+40/60},{n:'Eldris',k:81,t:19}];
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt=h=>{const m=Math.round(h*60);return String(Math.floor(m/60)).padStart(2,'0')+'.'+String(m%60).padStart(2,'0')};
+const dur=h=>{const m=Math.round(h*60);return Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')};
+let ch;
+function build(){
+  if(ch)ch.destroy();
+  const ink=css('--mut'),grid=css('--line');
+  ch=new Chart(document.getElementById('c'),{type:'scatter',data:{datasets:[
+    {data:K.map(x=>({x:x.t,y:x.k})),backgroundColor:css('--red'),pointRadius:7,pointStyle:'rectRot'},
+    {data:[],backgroundColor:css('--grey'),pointRadius:7},
+    {data:[],showLine:true,borderColor:css('--blue'),borderWidth:2.5,pointRadius:0},
+    {data:[],showLine:true,borderColor:css('--grey'),borderDash:[6,4],borderWidth:1.5,pointRadius:0}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>{
+        if(c.datasetIndex===0){const p=K[c.dataIndex];return p.n+' · km '+p.k+' · rep '+fmt(p.t)}
+        if(c.datasetIndex===1)return 'Mål Mora · '+fmt(c.parsed.x);
+        return 'km '+Math.round(c.parsed.y)+' · '+fmt(c.parsed.x)}}}},
+      scales:{x:{type:'linear',min:7,max:21,ticks:{stepSize:1,color:ink,callback:v=>String(v).padStart(2,'0')},grid:{display:false},border:{color:grid}},
+        y:{min:0,max:95,ticks:{stepSize:15,color:ink},grid:{color:grid},border:{display:false}}}}});
+  up();
+}
+function up(){
+  const s=+st.value,v=+sp.value;
+  spo.textContent=v.toFixed(1)+' km/h';
+  const need=Math.max(...K.map(x=>x.k/(x.t-s)));
+  mn.textContent=need.toFixed(1)+' km/h';
+  const fin=s+90/v;let rows='',minM=1e9;
+  K.forEach(x=>{const a=s+x.k/v,m=Math.round((x.t-a)*60);minM=Math.min(minM,m);
+    const col=m<0?'var(--red)':(m<20?'var(--warn)':'var(--ok)');
+    rows+='<tr><td>'+x.n+'<span class="km">'+x.k+' km</span></td><td>'+fmt(a)+'</td><td style="color:var(--mut)">'+fmt(x.t)+'</td><td style="color:'+col+'">'+(m>=0?'+':'')+m+' min</td></tr>'});
+  rows+='<tr class="mora"><td>Mora<span class="km">90 km</span></td><td>'+fmt(fin)+'</td><td style="color:var(--mut)">–</td><td style="color:var(--mut)">'+dur(90/v)+'</td></tr>';
+  tb.innerHTML=rows;
+  mg.textContent=(minM>=0?'+':'')+minM+' min';mg.style.color=minM<0?'var(--red)':'';
+  mo.textContent=fmt(fin);
+  ch.data.datasets[1].data=[{x:fin,y:90}];
+  ch.data.datasets[2].data=[{x:s,y:0},{x:fin,y:90}];
+  ch.data.datasets[3].data=[{x:s,y:0},{x:s+90/need,y:90}];
+  ch.options.scales.x.max=Math.max(21,Math.ceil(fin+0.3));
+  ch.update();
+}
+st.onchange=up;sp.oninput=up;
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',build);
+build();
+</script>
+</body>
+</html>
