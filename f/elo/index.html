@@ -301,16 +301,17 @@ function renderRanking(depth, asOfDate, selected) {
       opps.set(t, arr.slice(Math.max(0, e - depth), e).map(m => m.home === t ? m.away : m.home)); // one entry per match
     }
     // A team is listed only if MORE than 10% of its window (3 of 20, 2 of 10, 4 of 30, 6 of 50)
-    // were matches against the top 20 of the
-    // listed table. Hiding a team can change that top 20, so repeat until the list is stable.
+    // were matches against the top 20 of the listed table.
     // Hidden teams still count everywhere else: their ratings are used as opponent ratings as usual.
     const minTop = Math.floor(depth * 0.1) + 1;
-    let top = new Set(all.slice(0, 20).map(x => x[0]));
-    for (let iter = 0; iter < 10; iter++) {
-      shown = all.filter(([t]) => opps.get(t).filter(o => o !== t && top.has(o)).length >= minTop);
-      const next = new Set(shown.slice(0, 20).map(x => x[0]));
-      if ([...next].every(t => top.has(t)) && next.size === top.size) break;
-      top = next;
+    // Remove failing teams one round at a time (never re-adding), until every listed team passes
+    // against the top 20 of the list as it stands. Always terminates and is self-consistent.
+    shown = all;
+    while (true) {
+      const top = new Set(shown.slice(0, 20).map(x => x[0]));
+      const next = shown.filter(([t]) => opps.get(t).filter(o => o !== t && top.has(o)).length >= minTop);
+      if (next.length === shown.length) break;
+      shown = next;
     }
     const keep = new Set(shown.map(x => x[0]));
     hidden = all.slice(0, 30).filter(([t]) => !keep.has(t));
