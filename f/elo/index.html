@@ -44,6 +44,8 @@ svg { width:100%; height:410px; display:block; }
 .rankRow { display:grid; grid-template-columns:42px 1fr auto; gap:10px; padding:10px 8px; border-bottom:1px solid #eee2c8; align-items:center; cursor:pointer; border-radius:12px; }
 .rankRow:hover { background:#fff6e0; } .rankNo { color:var(--gold); font-weight:950; } .rankTeam { font-weight:850; } .rankRating { font-variant-numeric:tabular-nums; }
 .tableCard { grid-column:1/-1; }
+.filterToggle { display:flex; gap:8px; align-items:center; padding:12px 20px 0; font-size:13px; color:#3f4a59; cursor:pointer; }
+.filterToggle input { width:auto; margin:0; accent-color:var(--navy); }
 .tableWrap { overflow:auto; padding:0 16px 18px; }
 table { width:100%; border-collapse:separate; border-spacing:0 8px; min-width:900px; }
 th { text-align:left; color:#758093; font-size:11px; text-transform:uppercase; letter-spacing:.08em; padding:0 10px; }
@@ -86,7 +88,7 @@ td:first-child { border-left:1px solid #eadfc8; border-radius:14px 0 0 14px; } t
     <div class="note">Importance values are approximated from tournament names: friendlies 10, Nations League 15, qualifiers 25, continental tournaments 35/40, World Cup 50/60. Penalty shootout handling and knockout protection are not applied unless encoded in the source scores.</div>
   </section>
   <aside class="side">
-    <section class="card"><div class="cardHead"><div><div class="cardTitle">Top teams</div><div class="cardSub" id="rankSub">Calculated as of selected date</div></div></div><div class="rankList" id="rankList"></div></section>
+    <section class="card"><div class="cardHead"><div><div class="cardTitle">Top teams</div><div class="cardSub" id="rankSub">Calculated as of selected date</div></div></div><label class="filterToggle"><input type="checkbox" id="top20Filter" checked /> Only teams that have played a top-20 side in their window</label><div class="small" id="rankHidden" style="padding:6px 20px 0"></div><div class="rankList" id="rankList"></div></section>
   </aside>
   <section class="card tableCard"><div class="cardHead"><div><div class="cardTitle">Match trail</div><div class="cardSub">Oldest to newest within the selected window</div></div></div><div class="tableWrap"><table><thead><tr><th>n</th><th>Date</th><th>Opponent</th><th>Score</th><th>Result</th><th>Tournament</th><th>I</th><th>Before</th><th>Opponent rating</th><th>Expected</th><th>Δ</th><th>After</th></tr></thead><tbody id="trailBody"></tbody></table></div></section>
 </div>
@@ -289,8 +291,33 @@ function renderRanking(depth, asOfDate, selected) {
   // only teams that have played within the 4 years before the as-of date (drops Yugoslavia etc.)
   const from = (parseInt(asOfDate.slice(0,4),10) - 4) + asOfDate.slice(4);
   const activeTeams = TEAMS.filter(t => { const e = endPos(t, asOfDate); return e > 0 && teamMatches.get(t)[e-1].date >= from; });
-  const scored = activeTeams.map(t => [t, rating(t, endPos(t, asOfDate), depth)]).sort((a,b)=>b[1]-a[1]).slice(0,30);
+  const all = activeTeams.map(t => [t, rating(t, endPos(t, asOfDate), depth)]).sort((a,b)=>b[1]-a[1]);
+  let shown = all, hidden = [];
+  if (document.getElementById('top20Filter').checked) {
+    // Opponents each team met inside its own rolling window.
+    const opps = new Map();
+    for (const [t] of all) {
+      const arr = teamMatches.get(t), e = endPos(t, asOfDate);
+      opps.set(t, new Set(arr.slice(Math.max(0, e - depth), e).map(m => m.home === t ? m.away : m.home)));
+    }
+    // A team is listed only if its window contains at least one match against the top 20 of the
+    // listed table. Hiding a team can change that top 20, so repeat until the list is stable.
+    // Hidden teams still count everywhere else: their ratings are used as opponent ratings as usual.
+    let top = new Set(all.slice(0, 20).map(x => x[0]));
+    for (let iter = 0; iter < 10; iter++) {
+      shown = all.filter(([t]) => [...opps.get(t)].some(o => o !== t && top.has(o)));
+      const next = new Set(shown.slice(0, 20).map(x => x[0]));
+      if ([...next].every(t => top.has(t)) && next.size === top.size) break;
+      top = next;
+    }
+    const keep = new Set(shown.map(x => x[0]));
+    hidden = all.slice(0, 30).filter(([t]) => !keep.has(t));
+  }
+  const scored = shown.slice(0, 30);
   document.getElementById('rankSub').textContent = `Rolling ${depth} as of ${asOfDate}`;
+  document.getElementById('rankHidden').textContent = hidden.length
+    ? `Hidden (no top-20 opponent in last ${depth}): ${hidden.map(([t,r]) => `${t} ${fmt(r,0)}`).join(', ')}`
+    : '';
   document.getElementById('rankList').innerHTML = scored.map(([t,r],i)=>`<div class="rankRow" data-team="${escapeHtml(t)}"><div class="rankNo">${i+1}</div><div class="rankTeam">${escapeHtml(t)}${t===selected?' ★':''}</div><div class="rankRating">${fmt(r,1)}</div></div>`).join('');
   document.querySelectorAll('.rankRow').forEach(el=>el.addEventListener('click',()=>{document.getElementById('teamInput').value=el.dataset.team; calculate(); window.scrollTo({top:0,behavior:'smooth'});}));
 }
@@ -298,6 +325,7 @@ document.getElementById('calcBtn').addEventListener('click', calculate);
 document.getElementById('teamInput').addEventListener('keydown', e=>{ if(e.key==='Enter') calculate(); });
 document.getElementById('windowSelect').addEventListener('change', calculate);
 document.getElementById('asOf').addEventListener('change', calculate);
+document.getElementById('top20Filter').addEventListener('change', calculate);
 document.getElementById('downloadBtn').addEventListener('click',()=>{
  if(!lastRows.length) return;
  const header=['n','date','opponent','score','result','tournament','I','before','opponent_rating','expected','delta','after','venue'];
