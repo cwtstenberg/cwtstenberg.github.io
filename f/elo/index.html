@@ -88,7 +88,7 @@ td:first-child { border-left:1px solid #eadfc8; border-radius:14px 0 0 14px; } t
     <div class="note">Importance values are approximated from tournament names: friendlies 10, Nations League 15, qualifiers 25, continental tournaments 35/40, World Cup 50/60. Penalty shootout handling and knockout protection are not applied unless encoded in the source scores.</div>
   </section>
   <aside class="side">
-    <section class="card"><div class="cardHead"><div><div class="cardTitle">Top teams</div><div class="cardSub" id="rankSub">Calculated as of selected date</div></div></div><label class="filterToggle"><input type="checkbox" id="top20Filter" checked /> Only teams that have played a top-20 side in their window</label><div class="small" id="rankHidden" style="padding:6px 20px 0"></div><div class="rankList" id="rankList"></div></section>
+    <section class="card"><div class="cardHead"><div><div class="cardTitle">Top teams</div><div class="cardSub" id="rankSub">Calculated as of selected date</div></div></div><label class="filterToggle"><input type="checkbox" id="top20Filter" checked /> Only teams with more than 10% of their window against top-20 sides</label><div class="small" id="rankHidden" style="padding:6px 20px 0"></div><div class="rankList" id="rankList"></div></section>
   </aside>
   <section class="card tableCard"><div class="cardHead"><div><div class="cardTitle">Match trail</div><div class="cardSub">Oldest to newest within the selected window</div></div></div><div class="tableWrap"><table><thead><tr><th>n</th><th>Date</th><th>Opponent</th><th>Score</th><th>Result</th><th>Tournament</th><th>I</th><th>Before</th><th>Opponent rating</th><th>Expected</th><th>Δ</th><th>After</th></tr></thead><tbody id="trailBody"></tbody></table></div></section>
 </div>
@@ -298,14 +298,16 @@ function renderRanking(depth, asOfDate, selected) {
     const opps = new Map();
     for (const [t] of all) {
       const arr = teamMatches.get(t), e = endPos(t, asOfDate);
-      opps.set(t, new Set(arr.slice(Math.max(0, e - depth), e).map(m => m.home === t ? m.away : m.home)));
+      opps.set(t, arr.slice(Math.max(0, e - depth), e).map(m => m.home === t ? m.away : m.home)); // one entry per match
     }
-    // A team is listed only if its window contains at least one match against the top 20 of the
+    // A team is listed only if MORE than 10% of its window (3 of 20, 2 of 10, 4 of 30, 6 of 50)
+    // were matches against the top 20 of the
     // listed table. Hiding a team can change that top 20, so repeat until the list is stable.
     // Hidden teams still count everywhere else: their ratings are used as opponent ratings as usual.
+    const minTop = Math.floor(depth * 0.1) + 1;
     let top = new Set(all.slice(0, 20).map(x => x[0]));
     for (let iter = 0; iter < 10; iter++) {
-      shown = all.filter(([t]) => [...opps.get(t)].some(o => o !== t && top.has(o)));
+      shown = all.filter(([t]) => opps.get(t).filter(o => o !== t && top.has(o)).length >= minTop);
       const next = new Set(shown.slice(0, 20).map(x => x[0]));
       if ([...next].every(t => top.has(t)) && next.size === top.size) break;
       top = next;
@@ -316,7 +318,7 @@ function renderRanking(depth, asOfDate, selected) {
   const scored = shown.slice(0, 30);
   document.getElementById('rankSub').textContent = `Rolling ${depth} as of ${asOfDate}`;
   document.getElementById('rankHidden').textContent = hidden.length
-    ? `Hidden (no top-20 opponent in last ${depth}): ${hidden.map(([t,r]) => `${t} ${fmt(r,0)}`).join(', ')}`
+    ? `Hidden (fewer than ${Math.floor(depth * 0.1) + 1} top-20 opponents in last ${depth}): ${hidden.map(([t,r]) => `${t} ${fmt(r,0)}`).join(', ')}`
     : '';
   document.getElementById('rankList').innerHTML = scored.map(([t,r],i)=>`<div class="rankRow" data-team="${escapeHtml(t)}"><div class="rankNo">${i+1}</div><div class="rankTeam">${escapeHtml(t)}${t===selected?' ★':''}</div><div class="rankRating">${fmt(r,1)}</div></div>`).join('');
   document.querySelectorAll('.rankRow').forEach(el=>el.addEventListener('click',()=>{document.getElementById('teamInput').value=el.dataset.team; calculate(); window.scrollTo({top:0,behavior:'smooth'});}));
