@@ -40,7 +40,8 @@ h1{font:800 clamp(46px,12vw,92px)/.9 'Barlow Condensed',Barlow,sans-serif;letter
 .ctrl select,.ctrl input{flex:1}
 select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 input[type=range]{accent-color:var(--blue)}
-.val{min-width:76px;text-align:right;font:700 22px/1 'Barlow Condensed',sans-serif}
+.val{min-width:84px;text-align:right;font:700 22px/1 'Barlow Condensed',sans-serif}
+.val small,.k b small{display:block;font:500 14px/1.3 Barlow,sans-serif;color:var(--mut)}
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
 @media (max-width:520px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis .k:last-child{grid-column:span 2}}
 .k{background:var(--bg);border-radius:10px;padding:10px 12px}
@@ -78,11 +79,11 @@ tr.mora td{font-weight:600;border-bottom:none}
     </select></div>
   <div class="ctrl"><label for="sp">Snittfart</label>
     <input type="range" id="sp" min="5" max="12" step="0.1" value="8">
-    <span class="val" id="spo">8.0 km/h</span></div>
+    <span class="val"><span id="spo">8.0 km/h</span><small id="spp">7:30 min/km</small></span></div>
 </section>
 
 <div class="kpis">
-  <div class="k"><small>Minsta snittfart</small><b id="mn">–</b></div>
+  <div class="k"><small>Minsta snittfart</small><b><span id="mn">–</span><small id="mnp">–</small></b></div>
   <div class="k"><small>Minsta marginal</small><b id="mg">–</b></div>
   <div class="k"><small>Mål i Mora</small><b id="mo">–</b></div>
 </div>
@@ -101,7 +102,7 @@ tr.mora td{font-weight:600;border-bottom:none}
 <section class="panel">
   <h2>Kontroller</h2>
   <table><thead><tr><th>Kontroll</th><th>Du</th><th>Rep</th><th>Marginal</th></tr></thead><tbody id="tb"></tbody></table>
-  <p class="note">Jämn fart från start, utan stopp. Kontrollen måste lämnas senast 10 min efter reptid. Mora har ingen officiell reptid (cirka 12 h totalt). Källa: <a href="https://vasaloppet.se/skidor/oppet-spar-sondag/">vasaloppet.se</a>.</p>
+  <p class="note">Tempo i min/km avrundat till hela sekunder. Jämn fart från start, utan stopp. Kontrollen måste lämnas senast 10 min efter reptid. Mora har ingen officiell reptid (cirka 12 h totalt). Källa: <a href="https://vasaloppet.se/skidor/oppet-spar-sondag/">vasaloppet.se</a>.</p>
 </section>
 </div>
 
@@ -110,6 +111,7 @@ tr.mora td{font-weight:600;border-bottom:none}
 const K=[{n:'Smågan',k:11,t:10.5},{n:'Mångsbodarna',k:24,t:12.25},{n:'Risberg',k:35,t:13.75},{n:'Evertsberg',k:47,t:15},{n:'Oxberg',k:62,t:16.5},{n:'Hökberg',k:71,t:17+40/60},{n:'Eldris',k:81,t:19}];
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const fmt=h=>{const m=Math.round(h*60);return String(Math.floor(m/60)).padStart(2,'0')+'.'+String(m%60).padStart(2,'0')};
+const pace=v=>{const t=Math.round(3600/v);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')+' min/km'};
 const dur=h=>{const m=Math.round(h*60);return Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')};
 let ch;
 function build(){
@@ -131,9 +133,9 @@ function build(){
 }
 function up(){
   const s=+st.value,v=+sp.value;
-  spo.textContent=v.toFixed(1)+' km/h';
+  spo.textContent=v.toFixed(1)+' km/h';spp.textContent=pace(v);
   const need=Math.max(...K.map(x=>x.k/(x.t-s)));
-  mn.textContent=need.toFixed(1)+' km/h';
+  mn.textContent=need.toFixed(1)+' km/h';mnp.textContent=pace(need);
   const fin=s+90/v;let rows='',minM=1e9;
   K.forEach(x=>{const a=s+x.k/v,m=Math.round((x.t-a)*60);minM=Math.min(minM,m);
     const col=m<0?'var(--red)':(m<20?'var(--warn)':'var(--ok)');
