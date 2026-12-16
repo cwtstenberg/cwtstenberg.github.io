@@ -131,5 +131,11 @@
     "max_hr": 168,
     "moving_time_s": 3668,
     "url": "https://www.strava.com/activities/21355836357"
+  },
+  "2026-12-16": {
+    "avg_hr": 118.2,
+    "max_hr": 159,
+    "moving_time_s": 3101,
+    "url": "https://www.strava.com/activities/21368271942"
   }
 }
