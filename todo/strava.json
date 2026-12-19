@@ -137,5 +137,14 @@
     "max_hr": 159,
     "moving_time_s": 3101,
     "url": "https://www.strava.com/activities/21368271942"
+  },
+  "2026-12-19": {
+    "avg_hr": 150.2,
+    "distance_km": 10.17,
+    "elevation_m": 114,
+    "max_hr": 172,
+    "moving_time_s": 4079,
+    "pace_s_per_km": 401.0,
+    "url": "https://www.strava.com/activities/21400615339"
   }
 }
