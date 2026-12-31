@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2026 · Training heatmap</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700;800&display=swap">
+<style>
+:root{
+  --bg:#EAF0F5;--surf:#fff;--ink:#0F2338;--mut:#586C80;--line:#D5DFE8;--focus:#2A6BC4;
+  --l0:#D2DCFF;--l1:#7992FF;--l2:#3547DE;--l3:#11118A;--none:#8A9BAB;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0A1624;--surf:#12233A;--ink:#E8EFF6;--mut:#93A7BA;--line:#233A55;--focus:#8DBBF5;
+  --l0:#2C458C;--l1:#4A6BE0;--l2:#8CA5FF;--l3:#DCE4FF;--none:#6F869C;
+  color-scheme:dark;
+}}
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font:400 16px/1.5 Barlow,system-ui,-apple-system,'Segoe UI',sans-serif}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.wrap{max-width:1060px;margin:0 auto;padding:calc(34px + env(safe-area-inset-top,0px)) 16px 64px}
+h1{font:800 clamp(64px,14vw,108px)/.9 'Barlow Condensed',Barlow,sans-serif;letter-spacing:-.01em;margin:0}
+.lede{color:var(--mut);margin:12px 0 24px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chips button{border:1px solid var(--line);background:var(--surf);border-radius:99px;padding:8px 15px;font-weight:500;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.panel{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:18px}
+.stats{display:flex;flex-wrap:wrap;gap:12px 36px;margin:0 0 18px}
+.stats div{display:flex;flex-direction:column-reverse}
+.stats dt{color:var(--mut);font-size:14px}
+.stats dd{margin:0;font:700 34px/1 'Barlow Condensed',sans-serif}
+.map{--c:15px;--g:3px;display:flex}
+.days{display:grid;grid-template-rows:22px repeat(7,var(--c));gap:var(--g);width:22px;flex:none;font-size:12px;line-height:var(--c);color:var(--mut)}
+.scroll{overflow-x:auto;padding:0 4px 8px 2px;scrollbar-width:thin}
+.grid{display:grid;grid-template-rows:22px repeat(7,var(--c));grid-template-columns:repeat(53,var(--c));gap:var(--g);position:relative;width:max-content;padding-right:5px}
+.grid span{grid-row:1;font-size:12px;color:var(--mut);white-space:nowrap;width:0}
+.d{all:unset;box-sizing:border-box;border-radius:2px;cursor:default}
+.d.on{cursor:pointer}
+.d.l0{background:var(--l0)}.d.l1{background:var(--l1)}.d.l2{background:var(--l2)}.d.l3{background:var(--l3)}
+.d.ns{border:1.5px solid var(--none)}
+.d.on:hover{box-shadow:0 0 0 1.5px var(--ink)}
+.d[aria-pressed=true]{box-shadow:0 0 0 2px var(--surf),0 0 0 4px var(--ink);z-index:1}
+.d:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px;font-size:14px;color:var(--mut)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:2px}
+#detail{margin-top:14px;min-height:150px}
+#detail h2{font:700 28px/1.05 'Barlow Condensed',sans-serif;margin:0}
+.sub{color:var(--mut);margin:4px 0 0}
+#detail ul{list-style:none;margin:12px 0 0;padding:0}
+#detail li{display:flex;justify-content:space-between;gap:16px;border-top:1px solid var(--line);padding:11px 0}
+#detail li p{margin:0;color:var(--mut);font-size:14px}
+#detail a{color:inherit;font-weight:600;text-decoration-color:var(--mut);text-underline-offset:3px}
+.re{text-align:right;flex:none;font:700 26px/1 'Barlow Condensed',sans-serif}
+.re small{display:block;font:400 12px/1.4 Barlow,sans-serif;color:var(--mut)}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:5px 9px;border-radius:6px;white-space:nowrap;z-index:5}
+@media (max-width:700px){.map{--c:22px}.stats{gap:12px 24px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<h1>2026</h1>
+<p class="lede">Every training day of the year, coloured by Strava relative effort.</p>
+<div class="chips" id="chips" role="group" aria-label="Filter by sport"></div>
+<section class="panel" aria-label="Heatmap">
+  <dl class="stats" id="stats"></dl>
+  <div class="map">
+    <div class="days" aria-hidden="true"><b></b><span>M</span><span></span><span>W</span><span></span><span>F</span><span></span><span>S</span></div>
+    <div class="scroll" id="scroll"><div class="grid" id="grid"></div></div>
+  </div>
+  <div class="legend"><span><i style="background:var(--l0)"></i>1–49</span><span><i style="background:var(--l1)"></i>50–99</span><span><i style="background:var(--l2)"></i>100–149</span><span><i style="background:var(--l3)"></i>150+</span><span><i style="border:1.5px solid var(--none)"></i>No score</span></div>
+</section>
+<section class="panel" id="detail" aria-live="polite"></section>
+</main>
+<div id="tip" hidden></div>
+<script>
+// Snapshot from Strava. d date, n name, s sport, re relative effort (null = no score), t seconds, m metres
+const A=[
+{"d":"2026-02-21","id":"17469700740","n":"Lunch Nordic Ski","s":"Ski","re":39,"t":1134,"m":2277},
+{"d":"2026-02-22","id":"17482586672","n":"Lunch Nordic Ski","s":"Ski","re":14,"t":2139,"m":5364},
+{"d":"2026-03-15","id":"17733350131","n":"Afternoon Run","s":"Run","re":77,"t":1829,"m":5069},
+{"d":"2026-03-17","id":"17755875069","n":"Afternoon Run","s":"Run","re":92,"t":1685,"m":5024},
+{"d":"2026-03-23","id":"17829891212","n":"Afternoon Run","s":"Run","re":88,"t":1597,"m":5006},
+{"d":"2026-03-27","id":"17878792338","n":"Afternoon Run","s":"Run","re":138,"t":2543,"m":7484},
+{"d":"2026-04-04","id":"17972711072","n":"Lunch Run","s":"Run","re":93,"t":1570,"m":5028},
+{"d":"2026-04-04","id":"17976176708","n":"Afternoon Golf","s":"Golf","re":20,"t":5267,"m":5138},
+{"d":"2026-04-06","id":"17996744664","n":"Lunch Run","s":"Run","re":126,"t":2589,"m":7503},
+{"d":"2026-04-09","id":"18043313826","n":"Afternoon Golf","s":"Golf","re":45,"t":10227,"m":11942},
+{"d":"2026-04-19","id":"18167791539","n":"Morning Run","s":"Run","re":90,"t":1539,"m":5009},
+{"d":"2026-05-01","id":"18335506475","n":"Afternoon Run","s":"Run","re":220,"t":3603,"m":10097},
+{"d":"2026-05-02","id":"18349582480","n":"Afternoon Golf","s":"Golf","re":60,"t":9851,"m":10338},
+{"d":"2026-05-11","id":"18461076193","n":"Morning Hike","s":"Hike","re":16,"t":6907,"m":6899},
+{"d":"2026-05-13","id":"18486558579","n":"Morning Run","s":"Run","re":115,"t":1917,"m":5004},
+{"d":"2026-05-24","id":"18630873678","n":"Morning Run","s":"Run","re":120,"t":1912,"m":6020},
+{"d":"2026-05-28","id":"18691462820","n":"Evening Run","s":"Run","re":195,"t":3298,"m":10044},
+{"d":"2026-07-17","id":"19350810905","n":"Lunch Golf","s":"Golf","re":89,"t":10699,"m":10942},
+{"d":"2026-07-24","id":"19447165862","n":"Afternoon Golf","s":"Golf","re":63,"t":10326,"m":10338},
+{"d":"2026-08-09","id":"19666504536","n":"Lunch Run","s":"Run","re":151,"t":2545,"m":7089},
+{"d":"2026-08-13","id":"19727104835","n":"Afternoon Run","s":"Run","re":104,"t":1917,"m":5517},
+{"d":"2026-08-14","id":"19736590038","n":"Lunch Run","s":"Run","re":94,"t":2161,"m":5697},
+{"d":"2026-08-17","id":"19780820055","n":"Afternoon Run","s":"Run","re":146,"t":2478,"m":7004},
+{"d":"2026-08-18","id":"19795399933","n":"Legs & Core Strength with Runna ✅","s":"Strength","re":null,"t":2119,"m":0},
+{"d":"2026-08-20","id":"19825063163","n":"Afternoon Run","s":"Run","re":111,"t":2358,"m":6671},
+{"d":"2026-08-22","id":"19849112319","n":"Lunch Run","s":"Run","re":100,"t":2317,"m":6028},
+{"d":"2026-08-23","id":"19860576411","n":"Stronger Upper Body with Runna ✅","s":"Strength","re":null,"t":2864,"m":0},
+{"d":"2026-08-24","id":"19879616246","n":"Afternoon Run","s":"Run","re":150,"t":2830,"m":8054},
+{"d":"2026-08-25","id":"19894583281","n":"Upper Body Lift with Runna ✅","s":"Strength","re":null,"t":2161,"m":0},
+{"d":"2026-08-27","id":"19923823722","n":"Afternoon Run","s":"Run","re":90,"t":2391,"m":6523},
+{"d":"2026-08-28","id":"19937133564","n":"Afternoon Run","s":"Run","re":86,"t":2509,"m":6566},
+{"d":"2026-08-29","id":"19944836114","n":"Lower Body Strength Workout with Runna ✅","s":"Strength","re":null,"t":1923,"m":0},
+{"d":"2026-08-31","id":"19977176895","n":"Afternoon Run","s":"Run","re":67,"t":1863,"m":5010},
+{"d":"2026-09-01","id":"19992874746","n":"Upper Body Strength with Runna ✅","s":"Strength","re":null,"t":2091,"m":0},
+{"d":"2026-09-03","id":"20014888932","n":"Morning Run","s":"Run","re":63,"t":1635,"m":4673},
+{"d":"2026-09-04","id":"20033559752","n":"Strong Foundation with Runna ✅","s":"Strength","re":null,"t":2160,"m":0},
+{"d":"2026-09-05","id":"20043581485","n":"Morning Run","s":"Run","re":65,"t":1535,"m":4556},
+{"d":"2026-09-07","id":"20075078294","n":"Afternoon Run","s":"Run","re":195,"t":3354,"m":10032},
+{"d":"2026-09-08","id":"20090095456","n":"Stronger Upper Body with Runna ✅","s":"Strength","re":null,"t":2195,"m":0},
+{"d":"2026-09-10","id":"20118271162","n":"Afternoon Run","s":"Run","re":122,"t":2923,"m":7904},
+{"d":"2026-09-12","id":"20139409803","n":"Morning Run","s":"Run","re":105,"t":2358,"m":6518},
+{"d":"2026-09-14","id":"20172597452","n":"Afternoon Run","s":"Run","re":235,"t":4227,"m":12016},
+{"d":"2026-09-15","id":"20187375907","n":"Upper Body Lift with Runna ✅","s":"Strength","re":null,"t":2180,"m":0},
+{"d":"2026-09-17","id":"20215481331","n":"Afternoon Run","s":"Run","re":85,"t":2490,"m":7134},
+{"d":"2026-09-18","id":"20228954088","n":"Afternoon Run","s":"Run","re":119,"t":3218,"m":9030},
+{"d":"2026-09-19","id":"20238050353","n":"Morning Golf","s":"Golf","re":31,"t":10429,"m":11137},
+{"d":"2026-09-19","id":"20245953889","n":"Loading Up with Runna ✅","s":"Strength","re":null,"t":2364,"m":0},
+{"d":"2026-09-21","id":"20269561787","n":"Afternoon Run","s":"Run","re":252,"t":4783,"m":14023},
+{"d":"2026-09-22","id":"20287484144","n":"Upper Body Strength with Runna ✅","s":"Strength","re":null,"t":2597,"m":0},
+{"d":"2026-09-24","id":"20305786875","n":"Morning Run","s":"Run","re":78,"t":2134,"m":6011},
+{"d":"2026-09-25","id":"20324980712","n":"Legs & Core Strength with Runna ✅","s":"Strength","re":null,"t":2111,"m":0},
+{"d":"2026-09-26","id":"20334827758","n":"Lunch Run","s":"Run","re":72,"t":2279,"m":6514},
+{"d":"2026-09-28","id":"20365691801","n":"Afternoon Run","s":"Run","re":106,"t":2828,"m":8017},
+{"d":"2026-09-29","id":"20380141584","n":"Upper Endurance Workout with Runna ✅","s":"Strength","re":null,"t":2937,"m":0},
+{"d":"2026-10-01","id":"20402066414","n":"Morning Run","s":"Run","re":102,"t":1990,"m":6244},
+{"d":"2026-10-02","id":"20420815183","n":"Lower Body Endurance Workout with Runna ✅","s":"Strength","re":null,"t":2755,"m":0},
+{"d":"2026-10-03","id":"20430078975","n":"Lunch Run","s":"Run","re":50,"t":1792,"m":5021},
+{"d":"2026-10-05","id":"20461846474","n":"Afternoon Run","s":"Run","re":249,"t":5806,"m":16013},
+{"d":"2026-10-06","id":"20476666317","n":"Upper Body Supersets with Runna ✅","s":"Strength","re":null,"t":2942,"m":0},
+{"d":"2026-10-08","id":"20504347907","n":"Afternoon Run","s":"Run","re":110,"t":2303,"m":7155},
+{"d":"2026-10-09","id":"20516449951","n":"Lower Body Endurance Session with Runna ✅","s":"Strength","re":null,"t":2401,"m":0},
+{"d":"2026-10-10","id":"20524621369","n":"Morning Run","s":"Run","re":82,"t":2250,"m":6524},
+{"d":"2026-10-12","id":"20556313923","n":"Afternoon Run","s":"Run","re":185,"t":4811,"m":14408},
+{"d":"2026-10-13","id":"20573871656","n":"Upper Body Endurance with Runna ✅","s":"Strength","re":null,"t":2584,"m":0},
+{"d":"2026-10-15","id":"20596243340","n":"Afternoon Run","s":"Run","re":84,"t":2035,"m":6074},
+{"d":"2026-10-16","id":"20610841211","n":"Lower Body Supersets with Runna ✅","s":"Strength","re":null,"t":2924,"m":0},
+{"d":"2026-10-17","id":"20617796785","n":"Morning Run","s":"Run","re":108,"t":2371,"m":6875},
+{"d":"2026-10-19","id":"20649121341","n":"Afternoon Run","s":"Run","re":164,"t":3889,"m":12020},
+{"d":"2026-10-20","id":"20662449071","n":"Counting Down with Runna ✅","s":"Strength","re":null,"t":1394,"m":0},
+{"d":"2026-10-21","id":"20675477757","n":"Afternoon Run","s":"Run","re":113,"t":2307,"m":6693},
+{"d":"2026-10-22","id":"20687298222","n":"Lunch Run","s":"Run","re":97,"t":2267,"m":6518},
+{"d":"2026-10-23","id":"20699961513","n":"Lunch Run","s":"Run","re":112,"t":2297,"m":6518},
+{"d":"2026-10-24","id":"20714890985","n":"Race Day Focus with Runna ✅","s":"Strength","re":null,"t":1619,"m":0},
+{"d":"2026-10-27","id":"20747189551","n":"Morning Run","s":"Run","re":78,"t":1874,"m":5524},
+{"d":"2026-11-01","id":"20817174362","n":"GuldNugge HalvMara ’26","s":"Run","re":412,"t":6970,"m":21213},
+{"d":"2026-11-05","id":"20870055510","n":"W0 Z2 easy","s":"Run","re":28,"t":1795,"m":4279},
+{"d":"2026-11-15","id":"20998334752","n":"Afternoon Run","s":"Run","re":77,"t":2076,"m":5748},
+{"d":"2026-11-17","id":"21021535874","n":"Afternoon Workout","s":"Workout","re":82,"t":3533,"m":0},
+{"d":"2026-11-17","id":"21021527307","n":"50:07 SkiErg","s":"Ski","re":null,"t":3008,"m":8564},
+{"d":"2026-11-18","id":"21037801538","n":"Evening Weight Training","s":"Strength","re":15,"t":2557,"m":0},
+{"d":"2026-11-19","id":"21048314867","n":"Afternoon Run","s":"Run","re":121,"t":3700,"m":10014},
+{"d":"2026-11-21","id":"21068787011","n":"Morning Run","s":"Run","re":95,"t":3727,"m":10114},
+{"d":"2026-11-22","id":"21087610878","n":"45:12 SkiErg","s":"Ski","re":null,"t":2713,"m":8318},
+{"d":"2026-11-22","id":"21087618683","n":"Evening Workout","s":"Workout","re":74,"t":2749,"m":0},
+{"d":"2026-11-24","id":"21110366478","n":"Evening Workout","s":"Workout","re":null,"t":3510,"m":0},
+{"d":"2026-11-25","id":"21119697973","n":"Afternoon Weight Training","s":"Strength","re":10,"t":2196,"m":0},
+{"d":"2026-11-26","id":"21136809229","n":"Night Run","s":"Run","re":55,"t":1804,"m":5241},
+{"d":"2026-11-28","id":"21156458609","n":"Afternoon Run","s":"Run","re":158,"t":5837,"m":16736},
+{"d":"2026-11-29","id":"21170389999","n":"53:38 SkiErg","s":"Ski","re":26,"t":3218,"m":10020},
+{"d":"2026-12-01","id":"21189586560","n":"Afternoon Workout","s":"Workout","re":87,"t":2800,"m":0},
+{"d":"2026-12-02","id":"21203195311","n":"Afternoon Weight Training","s":"Strength","re":13,"t":1980,"m":0},
+{"d":"2026-12-03","id":"21215951623","n":"Afternoon Run","s":"Run","re":106,"t":1968,"m":6524},
+{"d":"2026-12-05","id":"21236109951","n":"Lunch Nordic Ski","s":"Ski","re":52,"t":1759,"m":4673},
+{"d":"2026-12-05","id":"21237174380","n":"Lunch Run","s":"Run","re":119,"t":3582,"m":10081},
+{"d":"2026-12-08","id":"21278202640","n":"Night Workout","s":"Workout","re":55,"t":2476,"m":0},
+{"d":"2026-12-09","id":"21289520047","n":"Evening Weight Training","s":"Strength","re":11,"t":2687,"m":0},
+{"d":"2026-12-11","id":"21309528379","n":"Afternoon Nordic Ski","s":"Ski","re":79,"t":3915,"m":9461},
+{"d":"2026-12-12","id":"21319314343","n":"Lunch Alpine Ski","s":"Ski","re":8,"t":2355,"m":11076},
+{"d":"2026-12-12","id":"21320966737","n":"Afternoon Nordic Ski","s":"Ski","re":59,"t":2637,"m":6303},
+{"d":"2026-12-13","id":"21329692209","n":"Morning Alpine Ski","s":"Ski","re":7,"t":2343,"m":10824},
+{"d":"2026-12-15","id":"21355836357","n":"Afternoon Workout","s":"Workout","re":68,"t":3668,"m":0},
+{"d":"2026-12-16","id":"21368271942","n":"Afternoon Weight Training","s":"Strength","re":13,"t":3101,"m":0},
+{"d":"2026-12-17","id":"21379334965","n":"Afternoon Run","s":"Run","re":174,"t":4816,"m":13712},
+{"d":"2026-12-19","id":"21400615339","n":"Afternoon Nordic Ski","s":"Ski","re":104,"t":4079,"m":10172},
+{"d":"2026-12-20","id":"21412872819","n":"Evening Run","s":"Run","re":74,"t":2819,"m":7612},
+{"d":"2026-12-22","id":"21434604893","n":"Afternoon Workout","s":"Workout","re":62,"t":3647,"m":0},
+{"d":"2026-12-23","id":"21444915262","n":"Afternoon Weight Training","s":"Strength","re":10,"t":2612,"m":0},
+{"d":"2026-12-24","id":"21451967075","n":"Morning Run","s":"Run","re":194,"t":4341,"m":13037},
+{"d":"2026-12-27","id":"21486363421","n":"Afternoon Run","s":"Run","re":140,"t":3002,"m":9146},
+{"d":"2026-12-29","id":"21512792762","n":"Evening Workout","s":"Workout","re":47,"t":2661,"m":0},
+{"d":"2026-12-30","id":"21524313692","n":"Afternoon Weight Training","s":"Strength","re":19,"t":2615,"m":0},
+{"d":"2026-12-31","id":"21530979340","n":"Morning Run","s":"Run","re":111,"t":2067,"m":6293}
+];
+const $=id=>document.getElementById(id),SPORTS=['All','Run','Strength','Ski','Workout','Golf','Hike'];
+const byDay={};A.forEach(a=>(byDay[a.d]??=[]).push(a));
+let sport='All',sel=A[A.length-1].d;
+const acts=d=>(byDay[d]||[]).filter(a=>sport==='All'||a.s===sport);
+const score=l=>l.reduce((s,a)=>s+(a.re||0),0);
+const fmt=(d,o)=>new Date(d+'T00:00Z').toLocaleDateString('en-GB',{timeZone:'UTC',...o});
+const short=d=>fmt(d,{day:'numeric',month:'short'}),long=d=>fmt(d,{weekday:'long',day:'numeric',month:'long'});
+const dur=t=>{const m=Math.round(t/60);return m<60?m+' min':Math.floor(m/60)+' h '+m%60+' min'};
+const label=d=>{const l=acts(d);return l.length?(score(l)?'relative effort '+score(l):'no score'):'no activity'};
+const cells=[];
+for(let i=0;i<365;i++){
+  const d=new Date(Date.UTC(2026,0,1+i)),iso=d.toISOString().slice(0,10),k=i+3,b=document.createElement('button');
+  b.type='button';b.dataset.d=iso;b.style.gridArea=`${k%7+2}/${Math.floor(k/7)+1}`;
+  cells.push(b);$('grid').append(b);
+  if(d.getUTCDate()===4){const s=document.createElement('span');s.textContent=fmt(iso,{month:'short'});s.style.gridColumn=Math.floor(k/7)+1;$('grid').append(s)}
+}
+SPORTS.forEach(s=>{const b=document.createElement('button');b.type='button';b.textContent=s;b.onclick=()=>{
+  sport=s;if(!acts(sel).length)sel=A.filter(a=>a.s===s).pop().d;draw();reveal()};$('chips').append(b)});
+function draw(){
+  let total=0,days=0,top=null,max=0;
+  cells.forEach(b=>{
+    const d=b.dataset.d,l=acts(d),v=score(l);
+    b.className='d'+(l.length?' on '+(v?'l'+Math.min(3,Math.floor(v/50)):'ns'):'');
+    b.setAttribute('aria-label',long(d)+', '+label(d));b.setAttribute('aria-pressed',d===sel);
+    b.disabled=!l.length;b.tabIndex=d===sel?0:-1;
+    if(l.length)days++;total+=v;if(v>max){max=v;top=d}
+  });
+  [...$('chips').children].forEach(b=>b.setAttribute('aria-pressed',b.textContent===sport));
+  $('stats').innerHTML=[['Active days',days],['Total effort',total?total.toLocaleString('en-GB'):'–'],['Biggest day'+(top?', '+short(top):''),max||'–']]
+    .map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  const l=acts(sel),D=$('detail');D.replaceChildren();
+  const h=document.createElement('h2');h.textContent=long(sel);
+  const p=document.createElement('p');p.className='sub';p.textContent=score(l)?'Relative effort '+score(l):'Strava gave no relative effort score';
+  const u=document.createElement('ul');
+  l.forEach(a=>{
+    const li=document.createElement('li'),x=document.createElement('div'),n=document.createElement('a'),q=document.createElement('p'),r=document.createElement('div');
+    n.href='https://www.strava.com/activities/'+a.id;n.textContent=a.n;n.target='_blank';n.rel='noopener';
+    q.textContent=[a.s,dur(a.t),a.m?(a.m/1000).toFixed(1)+' km':''].filter(Boolean).join(' · ');
+    r.className='re';r.innerHTML=(a.re||'–')+'<small>effort</small>';x.append(n,q);li.append(x,r);u.append(li)});
+  D.append(h,p,u);
+}
+const cur=()=>cells.find(b=>b.dataset.d===sel);
+function reveal(){const s=$('scroll');s.scrollLeft=cur().offsetLeft-s.clientWidth/2}
+$('grid').onclick=e=>{const b=e.target.closest('.on');if(b){sel=b.dataset.d;draw()}};
+$('grid').onkeydown=e=>{
+  const s={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[e.key];if(!s)return;e.preventDefault();
+  let i=cells.indexOf(cur())+s;while(cells[i]&&cells[i].disabled)i+=s;
+  if(cells[i]){sel=cells[i].dataset.d;draw();cells[i].focus()}};
+const tip=$('tip');
+$('grid').onpointermove=e=>{
+  const b=e.target.closest('.on');if(e.pointerType==='touch'||!b){tip.hidden=true;return}
+  tip.textContent=short(b.dataset.d)+' · '+label(b.dataset.d);tip.hidden=false;
+  const r=b.getBoundingClientRect();
+  tip.style.top=r.top-38+'px';tip.style.left=Math.max(6,Math.min(innerWidth-tip.offsetWidth-6,r.left+r.width/2-tip.offsetWidth/2))+'px'};
+$('grid').onpointerleave=()=>tip.hidden=true;addEventListener('scroll',()=>tip.hidden=true,true);
+draw();reveal();
+</script>
+</body>
+</html>
